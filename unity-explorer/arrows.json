@@ -1,0 +1,4 @@
+{
+  "fonts": [{ "id": "arrow", "src": [{ "path": "./arrow.woff", "format": "woff" }], "weight": "normal", "style": "normal" }],
+  "iconDefinitions": { "tree-item-expanded": { "fontCharacter": "\\E001", "fontId": "arrow" } }
+}

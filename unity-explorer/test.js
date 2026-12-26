@@ -1,0 +1,44 @@
+// node test.js <UnityProject> : compares each folder's theme icon with SimpleFolderIcon's rule, and writes theme.json.
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const { buildTheme, writeTheme } = require('./extension.js');
+const assets = path.join(process.argv[2], 'Assets');
+
+// Unity messages: offered at member level of a class that leads to a Unity type, nowhere else.
+const { suggest, scriptIndex } = require('./unity-messages.js');
+const find = scriptIndex(assets);
+const names = (code, known = () => undefined) => suggest(code.replace('|', ''), code.indexOf('|'), known).map(m => m.name);
+const body = (base, inside) => `using UnityEngine;\nnamespace Game {\n    public class Foo${base} {\n        void Start() { }\n${inside}\n    }\n}`;
+assert(names(body(' : MonoBehaviour', '        OnTrig|')).includes('OnTriggerEnter'), 'offered in a MonoBehaviour');
+assert(!names(body(' : MonoBehaviour', '        OnTrig|')).includes('Start'), 'not offered twice');
+assert.deepEqual(names(body(' : MonoBehaviour', '        void Update() {\n            OnTrig|\n        }')), [], 'not inside a method');
+assert.deepEqual(names(body(' : MonoBehaviour', '        // OnTrig|')), [], 'not inside a comment');
+assert.deepEqual(names(body(' : MonoBehaviour', '        private float OnTrig|')), [], 'not after a field type');
+assert.deepEqual(names(body('', '        OnTrig|')), [], 'not in a plain class');
+assert.deepEqual(names(body(' : IDisposable', '        OnTrig|')), [], 'not for an interface');
+assert.deepEqual(names(body(' : MonoBehaviour', '        struct Hit {\n            OnTrig|\n        }')), [], 'not in a nested struct');
+assert(names(body(' : ScriptableObject', '        On|')).includes('OnValidate') && !names(body(' : ScriptableObject', '        On|')).includes('OnTriggerEnter'));
+const one = code => suggest(code.replace('|', ''), code.indexOf('|'), () => undefined).find(m => m.name === 'OnTriggerEnter').insert;
+assert.equal(one(body(' : MonoBehaviour', '        OnTrig|')), 'private void OnTriggerEnter(Collider other) {\n\t$0\n}');
+assert.equal(one(body(' : MonoBehaviour', '        protected void OnTrig|')), 'OnTriggerEnter(Collider other) {\n\t$0\n}');
+assert.equal(one(body(' : MonoBehaviour', '        void Late()\n        {\n        }\n        public OnTrig|')), 'void OnTriggerEnter(Collider other)\n{\n\t$0\n}');
+// A base class declared in the project is followed to its own base.
+for (const [file, expected] of Object.entries(JSON.parse(process.argv[3] ?? '{}')))
+  assert.equal(names(`class X : ${file} {\n    OnTrig|`, find).includes('OnTriggerEnter'), expected, file);
+const { folderNames, iconDefinitions, fileExtensions } = buildTheme(assets);
+const icons = fs.readdirSync(path.join(__dirname, 'icons/folders')).map(f => path.parse(f).name);
+
+let count = 0;
+const wrong = [];
+for (const e of fs.readdirSync(assets, { withFileTypes: true, recursive: true })) {
+  if (!e.isDirectory()) continue;
+  const parts = path.relative(path.dirname(assets), path.join(e.parentPath, e.name)).toLowerCase().split(path.sep);
+  const match = parts.findLast(p => icons.includes(p));
+  const shown = folderNames[parts.slice(-2).join('/')] ?? folderNames[parts.at(-1)];
+  count++;
+  if (shown !== (match && `folders/${match}`)) wrong.push(parts.join('/'));
+}
+for (const id of [...Object.values(folderNames), ...Object.values(fileExtensions)])
+  assert(fs.existsSync(path.join(__dirname, iconDefinitions[id].iconPath)), id);
+console.log(`${count - wrong.length}/${count} folders match Unity. Different:`, wrong);
+assert(!wrong.some(p => p.startsWith('assets/_game/')), 'a _Game folder differs from Unity');
+writeTheme(assets);

@@ -1,0 +1,5 @@
+# Unity's icons belong to Unity: every device makes its own (see README).
+*.png
+unity-explorer/icons/
+unity-explorer/theme.json
+*.vsix

@@ -1,0 +1,106 @@
+{
+	"name": "unity-explorer",
+	"publisher": "local",
+	"displayName": "Unity Explorer",
+	"description": "For Unity projects: an Explorer that looks like Unity's Project window, Unity message completion, and a debugger that attaches to the Unity Editor.",
+	"version": "1.3.0",
+	"license": "MIT",
+	"engines": {
+		"vscode": "^1.90.0"
+	},
+	"main": "./extension.js",
+	"activationEvents": [
+		"workspaceContains:ProjectSettings/ProjectVersion.txt"
+	],
+	"contributes": {
+		"iconThemes": [
+			{
+				"id": "unity-explorer",
+				"label": "Unity Explorer",
+				"path": "./theme.json",
+				"_watch": true
+			}
+		],
+		"productIconThemes": [
+			{
+				"id": "unity-explorer-arrows",
+				"label": "Unity Explorer Arrows",
+				"path": "./arrows.json"
+			}
+		],
+		"themes": [
+			{
+				"label": "Darkbox Unity",
+				"uiTheme": "vs-dark",
+				"path": "./themes/darkbox-unity.json"
+			},
+			{
+				"label": "Darkbox Dark",
+				"uiTheme": "vs-dark",
+				"path": "./themes/darkbox-dark.json"
+			}
+		],
+		"debuggers": [
+			{
+				"type": "unity",
+				"label": "Unity Editor",
+				"languages": [
+					"csharp"
+				],
+				"configurationAttributes": {
+					"attach": {
+						"properties": {
+							"cwd": {
+								"type": "string",
+								"description": "The Unity project folder. Defaults to the workspace folder."
+							},
+							"processId": {
+								"type": "number",
+								"description": "Debugger port, when it is not the Editor's default (56000 + process id % 1000)."
+							},
+							"userAssemblies": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "Assemblies treated as your own code. Defaults to Library/ScriptAssemblies/Assembly-CSharp*.dll."
+							},
+							"debuggerOptions": {
+								"type": "object"
+							}
+						}
+					}
+				},
+				"initialConfigurations": [
+					{
+						"name": "Attach to Unity",
+						"type": "unity",
+						"request": "attach"
+					}
+				]
+			}
+		],
+		"breakpoints": [
+			{
+				"language": "csharp"
+			}
+		],
+		"commands": [
+			{
+				"command": "unityExplorer.attach",
+				"title": "Unity: Attach Debugger"
+			},
+			{
+				"command": "unityExplorer.useUnityLook",
+				"title": "Unity: Show This Project Like the Project Window"
+			}
+		],
+		"keybindings": [
+			{
+				"command": "unityExplorer.attach",
+				"key": "f5",
+				"when": "unityExplorer.f5Attaches && !inDebugMode"
+			}
+		]
+	}
+}
