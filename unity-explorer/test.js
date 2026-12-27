@@ -24,6 +24,15 @@ assert.equal(one(body(' : MonoBehaviour', '        void Late()\n        {\n     
 // A base class declared in the project is followed to its own base.
 for (const [file, expected] of Object.entries(JSON.parse(process.argv[3] ?? '{}')))
   assert.equal(names(`class X : ${file} {\n    OnTrig|`, find).includes('OnTriggerEnter'), expected, file);
+// The Unity look: applied to what Unity wrote, once, and never to a project Unity has not written settings for.
+const { unityLook } = require('./extension.js');
+const unitys = { '**/*.meta': true, '**/*.prefab': true, 'Library/': true }, types = { '**/*.prefab': true };
+const look = unityLook(unitys, undefined, types);
+assert.deepEqual(look['files.exclude'], { '**/*.meta': true, 'Library/': true }, 'asset types shown, the rest stays hidden');
+assert.equal(Object.keys(look).at(-1), 'files.exclude', 'files.exclude is written last');
+assert.equal(unityLook(look['files.exclude'], look['workbench.iconTheme'], types), undefined, 'nothing to do the second time');
+assert.equal(unityLook(undefined, undefined, types), undefined, 'not before Unity wrote its settings');
+assert.deepEqual(unityLook(unitys, undefined)['files.exclude'], unitys, 'no asset list in the user settings: nothing is shown');
 const { folderNames, iconDefinitions, fileExtensions } = buildTheme(assets);
 const icons = fs.readdirSync(path.join(__dirname, 'icons/folders')).map(f => path.parse(f).name);
 

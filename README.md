@@ -7,7 +7,7 @@ After it runs:
 - Double-clicking a script in Unity opens it in RSCode, with C# autocomplete, hover, go-to-definition and Unity's code analyzers.
 - **F5** in RSCode attaches a debugger to the open Unity Editor; breakpoints in your scripts are hit.
 - Typing `OnTrig` inside a `MonoBehaviour` offers `OnTriggerEnter(Collider other)` and the other Unity messages.
-- The Explorer can look like Unity's Project window: Unity's own icons, coloured folders, assets shown.
+- In a Unity project the Explorer looks like Unity's Project window: Unity's own icons, coloured folders, assets shown.
 - RSCode is the editor for code files in Windows and for git commit messages.
 
 No Unity project needs a script, a package or settings of its own for this. (One small package is optional, for faster opens: see below.)
@@ -63,14 +63,14 @@ Everything is installed for the current user only. Downloads go to `%TEMP%\rscod
 The script cannot and should not do these for you:
 
 1. **Trust the folder.** The first time a project opens in RSCode it is in Restricted Mode and C# stays off. Click **Manage** in the blue bar at the top, then **Trust**.
-2. **Show the project like Unity.** In a Unity project RSCode asks once: *Show this project like Unity's Project window?* Answer **Yes**. This writes three settings to the project's `.vscode/settings.json` (icon theme, assets shown, Unity's cache folders not watched). You can run it later from the Command Palette: **Unity: Show This Project Like the Project Window**.
-3. **Default app for code files.** RSCode becomes the default straight away only for file types no other app claims (Unity's own, such as `.asmdef` and `.uss`). For the rest Windows keeps the app you chose before, or asks once the first time you open such a file. The script lists them at the end. To set them in one place, open **Settings > Apps > Default apps > RSCode** and pick RSCode for the ones you want.
-4. **If Unity was open while the script ran**, close Unity and run the script once more, because Unity writes its own copy of its preferences when it closes.
+2. **Default app for code files.** RSCode becomes the default straight away only for file types no other app claims (Unity's own, such as `.asmdef` and `.uss`). For the rest Windows keeps the app you chose before, or asks once the first time you open such a file. The script lists them at the end. To set them in one place, open **Settings > Apps > Default apps > RSCode** and pick RSCode for the ones you want.
+3. **If Unity was open while the script ran**, close Unity and run the script once more, because Unity writes its own copy of its preferences when it closes.
 
 ## Using it
 
 - **Open a script**: double-click it in Unity. Unity writes the project files and opens RSCode on the project folder.
 - **Debug**: with the project open in Unity, press **F5** in RSCode (or run **Unity: Attach Debugger**). The first time, Unity asks to switch to debug mode: choose **Enable debugging for this session**.
+- **Unity's look**: a folder with `ProjectSettings/ProjectVersion.txt` and `Assets` gets Unity's icons and shows its asset files by itself, with no question. The extension does it by adding three settings (icon theme, assets shown, Unity's cache folders not watched) to the `.vscode/settings.json` Unity writes for the project, so a project that keeps that file in git shows it as changed once. Other folders are left alone. To switch it off for one project, disable the Unity Explorer extension for that workspace.
 - **Unity messages**: inside a class that derives from `MonoBehaviour`, `ScriptableObject`, `EditorWindow` or `Editor`, start typing a message name on an empty line.
 
 ## How Unity and RSCode are connected

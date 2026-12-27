@@ -345,7 +345,6 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
 # ---- What is left ----
 
 $Todo.Add('The first time a folder opens in RSCode it is in Restricted Mode and C# stays off: click "Manage" in the blue bar at the top, then "Trust".')
-$Todo.Add('In a Unity project, answer "Yes" when RSCode asks to show it like Unity''s Project window (once per project).')
 Say 'Left for you'
 $Todo | ForEach-Object { Write-Host "  - $_" }
 if ($DryRun) { Write-Host "`nDry run: nothing was changed." -ForegroundColor Yellow }

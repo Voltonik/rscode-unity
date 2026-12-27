@@ -46,14 +46,23 @@ function writeTheme(assets) {
 }
 
 function activate(context) {
-  const { workspace, RelativePattern } = require('vscode');
+  const { workspace, RelativePattern, ConfigurationTarget } = require('vscode');
   const root = workspace.workspaceFolders[0];
   const assets = path.join(root.uri.fsPath, 'Assets');
   if (!fs.existsSync(assets)) return;
 
   const forgetScripts = require('./unity-messages').register(context, assets);
   require('./unity-debug').register(context, root);
-  offerUnityLook(context, root);
+
+  const useUnityLook = async () => {
+    const settings = workspace.getConfiguration(undefined, root.uri);
+    const value = key => settings.inspect(key);
+    const look = unityLook(value('files.exclude').workspaceValue, value('workbench.iconTheme').workspaceValue, value('search.exclude').globalValue);
+    for (const [key, to] of Object.entries(look ?? {})) await settings.update(key, to, ConfigurationTarget.Workspace);
+  };
+  // Again when Unity writes its settings into a project that was opened before it had any.
+  context.subscriptions.push(workspace.onDidChangeConfiguration(e => e.affectsConfiguration('files.exclude', root.uri) && useUnityLook()));
+  useUnityLook();
 
   let timer;
   const refresh = (ms = 500) => { forgetScripts(); clearTimeout(timer); timer = setTimeout(writeTheme, ms, assets); };
@@ -62,26 +71,19 @@ function activate(context) {
   refresh(5000); // not during startup: the walk holds up the extension host for a few hundred ms
 }
 
-// Settings that are only right inside a Unity project, so they cannot be user settings. Unity writes .vscode/settings.json
-// into every project and hides asset files there; one click adds these to that file and shows the assets again.
-function offerUnityLook(context, root) {
-  const { commands, window, workspace, ConfigurationTarget } = require('vscode');
-  const settings = () => workspace.getConfiguration(undefined, root.uri);
-  const hidden = () => settings().inspect('files.exclude').workspaceValue ?? {};
-
-  const apply = async () => {
-    // Asset types are whatever the user settings keep out of search (setup.ps1 puts Unity's list there).
-    const shown = Object.fromEntries(Object.entries(hidden()).filter(([pattern]) => !(pattern in settings().get('search.exclude'))));
-    if (Object.keys(hidden()).length) await settings().update('files.exclude', shown, ConfigurationTarget.Workspace);
-    await settings().update('workbench.iconTheme', 'unity-explorer', ConfigurationTarget.Workspace);
-    await settings().update('files.watcherExclude', Object.fromEntries(['Library', 'Temp', 'Logs', 'obj', 'UserSettings'].map(f => [`**/${f}/**`, true])), ConfigurationTarget.Workspace);
+// The settings that make the Explorer look like Unity's Project window, for the project's .vscode/settings.json: they are
+// only right inside a Unity project, so they cannot be user settings. Nothing when they are already there.
+// hidden: the project's files.exclude, where Unity hides asset files. assetTypes: the user's search.exclude, where
+// setup.ps1 puts Unity's asset types; only those are shown again.
+function unityLook(hidden, iconTheme, assetTypes = {}) {
+  if (!hidden) return; // Unity has not written its settings yet, and it never adds them to a file that exists
+  const assets = Object.keys(hidden).filter(pattern => pattern in assetTypes);
+  if (iconTheme === 'unity-explorer' && !assets.length) return;
+  return {
+    'workbench.iconTheme': 'unity-explorer',
+    'files.watcherExclude': Object.fromEntries(['Library', 'Temp', 'Logs', 'obj', 'UserSettings'].map(f => [`**/${f}/**`, true])),
+    'files.exclude': Object.fromEntries(Object.entries(hidden).filter(([pattern]) => !assets.includes(pattern))), // last: its change runs this again
   };
-  context.subscriptions.push(commands.registerCommand('unityExplorer.useUnityLook', apply));
-
-  const done = settings().inspect('workbench.iconTheme').workspaceValue === 'unity-explorer' && !hidden()['**/*.prefab'];
-  if (done || context.workspaceState.get('lookDeclined')) return;
-  window.showInformationMessage("Show this project like Unity's Project window? This adds Unity's icons and shows asset files, by changing .vscode/settings.json.", 'Yes', 'No')
-    .then(answer => answer === 'Yes' ? apply() : context.workspaceState.update('lookDeclined', true));
 }
 
 const pipeName = project => '\\\\.\\pipe\\unity-explorer-' + crypto.createHash('md5').update(project.toLowerCase()).digest('hex').slice(0, 16);
@@ -101,4 +103,4 @@ function listenForUnity(project) {
   return { dispose: () => server.close() };
 }
 
-module.exports = { activate, buildTheme, writeTheme, pipeName };
+module.exports = { activate, buildTheme, writeTheme, pipeName, unityLook };
