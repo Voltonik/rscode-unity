@@ -39,14 +39,27 @@ function buildTheme(assets) {
   };
 }
 
-// shortcut: one theme file for all windows, so two Unity projects open at once share the last one written.
-function writeTheme(assets) {
-  const json = JSON.stringify(buildTheme(assets), null, 1);
+// All windows share theme.json, so each project keeps its folders in a file of its own and the theme holds them all.
+// Where two projects colour the same pair of names differently, the one written last wins: the window in front.
+// shortcut: a project's file stays after its window closes, so its folders can colour equal pairs of names that have
+// no colour in another project. Delete the file on close if that ever shows.
+function writeTheme(assets, walk = true) {
+  const theme = buildTheme(''); // the part every project shares
+  if (assets) {
+    const dir = path.join(__dirname, 'projects');
+    const mine = crypto.createHash('md5').update(assets.toLowerCase()).digest('hex') + '.json';
+    fs.mkdirSync(dir, { recursive: true });
+    if (walk || !fs.existsSync(path.join(dir, mine))) fs.writeFileSync(path.join(dir, mine), JSON.stringify(buildTheme(assets).folderNames));
+    for (const file of [...fs.readdirSync(dir).filter(f => f !== mine), mine]) {
+      try { Object.assign(theme.folderNames, JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))); } catch { } // half written by another window
+    }
+  }
+  const json = JSON.stringify(theme, null, 1);
   if (!fs.existsSync(themeFile) || fs.readFileSync(themeFile, 'utf8') !== json) fs.writeFileSync(themeFile, json);
 }
 
 function activate(context) {
-  const { workspace, RelativePattern, ConfigurationTarget } = require('vscode');
+  const { window, workspace, RelativePattern, ConfigurationTarget } = require('vscode');
   const root = workspace.workspaceFolders[0];
   const assets = path.join(root.uri.fsPath, 'Assets');
   if (!fs.existsSync(assets)) return;
@@ -67,7 +80,8 @@ function activate(context) {
   let timer;
   const refresh = (ms = 500) => { forgetScripts(); clearTimeout(timer); timer = setTimeout(writeTheme, ms, assets); };
   const watcher = workspace.createFileSystemWatcher(new RelativePattern(root, 'Assets/**'), false, true, false);
-  context.subscriptions.push(watcher, watcher.onDidCreate(() => refresh()), watcher.onDidDelete(() => refresh()), listenForUnity(root.uri.fsPath));
+  context.subscriptions.push(watcher, watcher.onDidCreate(() => refresh()), watcher.onDidDelete(() => refresh()), listenForUnity(root.uri.fsPath),
+    window.onDidChangeWindowState(state => state.focused && writeTheme(assets, false)));
   refresh(5000); // not during startup: the walk holds up the extension host for a few hundred ms
 }
 

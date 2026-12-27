@@ -2,4 +2,5 @@
 *.png
 unity-explorer/icons/
 unity-explorer/theme.json
+unity-explorer/projects/
 *.vsix

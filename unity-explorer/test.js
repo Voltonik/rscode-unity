@@ -50,4 +50,15 @@ for (const id of [...Object.values(folderNames), ...Object.values(fileExtensions
   assert(fs.existsSync(path.join(__dirname, iconDefinitions[id].iconPath)), id);
 console.log(`${count - wrong.length}/${count} folders match Unity. Different:`, wrong);
 assert(!wrong.some(p => p.startsWith('assets/_game/')), 'a _Game folder differs from Unity');
+
+// Two projects open at once: the theme keeps the other project's folders, and this project's own win.
+const other = path.join(__dirname, 'projects', 'test.json'), theme = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'theme.json'), 'utf8')).folderNames;
+fs.mkdirSync(path.dirname(other), { recursive: true });
+const mine = Object.keys(folderNames).find(k => k.includes('/'));
+fs.writeFileSync(other, JSON.stringify({ 'other project/child': 'folders/scripts', [mine]: 'folders/other' }));
 writeTheme(assets);
+assert.equal(theme()['other project/child'], 'folders/scripts', 'the other project keeps its folders');
+assert.equal(theme()[mine], folderNames[mine], 'this project wins where both name the same pair');
+fs.rmSync(other);
+writeTheme(assets);
+assert.equal(theme()['other project/child'], undefined);
