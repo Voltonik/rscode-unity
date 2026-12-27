@@ -3,7 +3,7 @@
 	"publisher": "local",
 	"displayName": "Unity Explorer",
 	"description": "For Unity projects: an Explorer that looks like Unity's Project window, Unity message completion, and a debugger that attaches to the Unity Editor.",
-	"version": "1.3.2",
+	"version": "1.3.3",
 	"license": "MIT",
 	"engines": {
 		"vscode": "^1.90.0"

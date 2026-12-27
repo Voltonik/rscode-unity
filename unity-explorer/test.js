@@ -26,13 +26,13 @@ for (const [file, expected] of Object.entries(JSON.parse(process.argv[3] ?? '{}'
   assert.equal(names(`class X : ${file} {\n    OnTrig|`, find).includes('OnTriggerEnter'), expected, file);
 // The Unity look: applied to what Unity wrote, once, and never to a project Unity has not written settings for.
 const { unityLook } = require('./extension.js');
-const unitys = { '**/*.meta': true, '**/*.prefab': true, 'Library/': true }, types = { '**/*.prefab': true };
-const look = unityLook(unitys, undefined, types);
+const unitys = { '**/*.meta': true, '**/*.prefab': true, 'Library/': true };
+const look = unityLook(unitys, undefined);
 assert.deepEqual(look['files.exclude'], { '**/*.meta': true, 'Library/': true }, 'asset types shown, the rest stays hidden');
 assert.equal(Object.keys(look).at(-1), 'files.exclude', 'files.exclude is written last');
-assert.equal(unityLook(look['files.exclude'], look['workbench.iconTheme'], types), undefined, 'nothing to do the second time');
-assert.equal(unityLook(undefined, undefined, types), undefined, 'not before Unity wrote its settings');
-assert.deepEqual(unityLook(unitys, undefined)['files.exclude'], unitys, 'no asset list in the user settings: nothing is shown');
+assert.equal(unityLook(look['files.exclude'], look['workbench.iconTheme']), undefined, 'nothing to do the second time');
+assert.equal(unityLook(undefined, undefined), undefined, 'not before Unity wrote its settings');
+assert.deepEqual(unityLook({ '**/*.orig': true }, undefined)['files.exclude'], { '**/*.orig': true }, 'a type the user hid himself stays hidden');
 const { folderNames, iconDefinitions, fileExtensions } = buildTheme(assets);
 const icons = fs.readdirSync(path.join(__dirname, 'icons/folders')).map(f => path.parse(f).name);
 

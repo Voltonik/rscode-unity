@@ -93,6 +93,16 @@ The versions and hashes of the Roslyn language server, the debugger and the anal
 
 To make the icons again (for example after a Unity upgrade), delete `~\.rscode\unity-icons` and run the script.
 
+## The same extension in VS Code
+
+The script installs Unity Explorer into RSCode only. The same file also works in VS Code, where Microsoft's Unity extension keeps doing the debugging and the Unity messages, and Unity Explorer adds the Project-window look and the fast opens. After the script has run:
+
+```powershell
+code --install-extension (Get-Item "$env:TEMP\rscode-unity-setup\unity-explorer-*.vsix" | Sort-Object LastWriteTime | Select-Object -Last 1).FullName --force
+```
+
+If you use VS Code profiles, run it again with `--profile <name>` for each profile that should have it.
+
 ## Undoing it
 
 - Unity: **Edit > Preferences > External Tools > External Script Editor**, pick another editor.

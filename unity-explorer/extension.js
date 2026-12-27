@@ -59,18 +59,18 @@ function writeTheme(assets, walk = true) {
 }
 
 function activate(context) {
-  const { window, workspace, RelativePattern, ConfigurationTarget } = require('vscode');
+  const { extensions, window, workspace, RelativePattern, ConfigurationTarget } = require('vscode');
   const root = workspace.workspaceFolders[0];
   const assets = path.join(root.uri.fsPath, 'Assets');
   if (!fs.existsSync(assets)) return;
 
-  const forgetScripts = require('./unity-messages').register(context, assets);
+  // Microsoft's Unity extension offers Unity's messages itself where it is installed (VS Code).
+  const forgetScripts = extensions.getExtension('visualstudiotoolsforunity.vstuc') ? () => { } : require('./unity-messages').register(context, assets);
   require('./unity-debug').register(context, root);
 
   const useUnityLook = async () => {
     const settings = workspace.getConfiguration(undefined, root.uri);
-    const value = key => settings.inspect(key);
-    const look = unityLook(value('files.exclude').workspaceValue, value('workbench.iconTheme').workspaceValue, value('search.exclude').globalValue);
+    const look = unityLook(settings.inspect('files.exclude').workspaceValue, settings.inspect('workbench.iconTheme').workspaceValue);
     for (const [key, to] of Object.entries(look ?? {})) await settings.update(key, to, ConfigurationTarget.Workspace);
   };
   // Again when Unity writes its settings into a project that was opened before it had any.
@@ -85,13 +85,16 @@ function activate(context) {
   refresh(5000); // not during startup: the walk holds up the extension host for a few hundred ms
 }
 
+// The file types Unity hides in the Explorer although its Project window shows them. Same list as search.exclude in ../settings.json.
+const assetTypes = 'dll exe pdf mid midi wav gif ico jpg jpeg png psd tga tif tiff 3ds 3DS fbx FBX lxo LXO ma MA obj OBJ asset cubemap flare mat prefab unity'
+  .split(' ').map(type => `**/*.${type}`);
+
 // The settings that make the Explorer look like Unity's Project window, for the project's .vscode/settings.json: they are
 // only right inside a Unity project, so they cannot be user settings. Nothing when they are already there.
-// hidden: the project's files.exclude, where Unity hides asset files. assetTypes: the user's search.exclude, where
-// setup.ps1 puts Unity's asset types; only those are shown again.
-function unityLook(hidden, iconTheme, assetTypes = {}) {
+// hidden: the project's files.exclude, where Unity hides asset files; only those are shown again.
+function unityLook(hidden, iconTheme) {
   if (!hidden) return; // Unity has not written its settings yet, and it never adds them to a file that exists
-  const assets = Object.keys(hidden).filter(pattern => pattern in assetTypes);
+  const assets = assetTypes.filter(pattern => pattern in hidden);
   if (iconTheme === 'unity-explorer' && !assets.length) return;
   return {
     'workbench.iconTheme': 'unity-explorer',
